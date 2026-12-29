@@ -49,18 +49,33 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <p>ইমেইল: <a class="text-acc underline break-all" href="mailto:mmd.abdulkarim@gmail.com">mmd.abdulkarim@gmail.com</a></p>
 <p>ফোন: <a class="text-acc underline" href="tel:+8801711707070">+8801711707070</a></p>
 <p>GitHub: <a class="text-acc underline break-all" href="https://github.com/abdulkarim70">github.com/abdulkarim70</a></p></div>
-<form action="https://formsubmit.co/mmd.abdulkarim@gmail.com" method="POST" class="space-y-3">
-<input type="hidden" name="_subject" value="পোর্টফোলিও থেকে নতুন বার্তা">
-<input type="text" name="_honey" class="hidden" tabindex="-1" autocomplete="off">
+<form id="cf" action="https://api.web3forms.com/submit" method="POST" class="space-y-3">
+<input type="hidden" name="access_key" value="f91a0c4d-1d62-4047-9759-68885755e09f">
+<input type="hidden" name="subject" value="পোর্টফোলিও থেকে নতুন বার্তা">
+<input type="checkbox" name="botcheck" class="hidden" tabindex="-1" autocomplete="off">
 <label class="block">আপনার নাম<input name="name" required class="mt-1 w-full rounded-md border-2 border-line bg-bg p-3"></label>
 <label class="block">আপনার ইমেইল<input type="email" name="email" required class="mt-1 w-full rounded-md border-2 border-line bg-bg p-3"></label>
 <label class="block">বার্তা<textarea name="message" rows="5" required class="mt-1 w-full rounded-md border-2 border-line bg-bg p-3"></textarea></label>
 <button type="submit" class="w-full sm:w-auto bg-acc text-bg font-bold rounded-md px-6 py-3">বার্তা পাঠান</button>
+<p id="st" role="status" class="font-medium"></p>
 </form>
 </section>
 </main>
 <footer class="text-center text-mute py-6 border-t border-line">© ২০২৬ A. Karim</footer>
 <script>
+const f=document.getElementById('cf'),st=document.getElementById('st');
+f.onsubmit=async e=>{
+e.preventDefault();
+const s=f.querySelector('[type=submit]'),c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
+s.disabled=true;st.textContent='পাঠানো হচ্ছে...';
+try{
+const r=await fetch(f.action,{method:'POST',headers:{Accept:'application/json'},body:new FormData(f),signal:c.signal});
+const d=await r.json();
+if(!d.success)throw new Error(d.message);
+f.reset();st.textContent='ধন্যবাদ! আপনার বার্তা পাঠানো হয়েছে।';
+}catch(err){st.textContent='বার্তা পাঠানো নিশ্চিত করা যায়নি। আবার চেষ্টা করুন অথবা mmd.abdulkarim@gmail.com-এ ইমেইল করুন।';}
+finally{clearTimeout(t);s.disabled=false;}
+};
 const b=document.getElementById('btn'),m=document.getElementById('menu');
 function set(o){m.classList.toggle('hidden',!o);m.classList.toggle('flex',o);b.setAttribute('aria-expanded',o)}
 b.onclick=()=>set(m.classList.contains('hidden'));
