@@ -56,30 +56,87 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <label class="block">আপনার নাম<input name="name" required class="mt-1 w-full rounded-md border-2 border-line bg-bg p-3"></label>
 <label class="block">আপনার ইমেইল<input type="email" name="email" required class="mt-1 w-full rounded-md border-2 border-line bg-bg p-3"></label>
 <label class="block">বার্তা<textarea name="message" rows="5" required class="mt-1 w-full rounded-md border-2 border-line bg-bg p-3"></textarea></label>
-<button type="submit" class="w-full sm:w-auto bg-acc text-bg font-bold rounded-md px-6 py-3">বার্তা পাঠান</button>
-<p id="st" role="status" class="font-medium"></p>
+<button type="submit" class="w-full sm:w-auto bg-acc text-bg font-bold rounded-md px-6 py-3 disabled:opacity-60">বার্তা পাঠান</button>
+<p id="st" role="status" class="hidden font-medium p-3 rounded-md"></p>
 </form>
 </section>
 </main>
 <footer class="text-center text-mute py-6 border-t border-line">© ২০২৬ A. Karim</footer>
+
+<!-- Toast Notification -->
+<div id="toast" role="alert" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-lg px-5 py-3 font-medium text-white shadow-lg transition-all duration-300"></div>
+
 <script>
-const f=document.getElementById('cf'),st=document.getElementById('st');
-f.onsubmit=async e=>{
-e.preventDefault();
-const s=f.querySelector('[type=submit]'),c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
-s.disabled=true;st.textContent='পাঠানো হচ্ছে...';
-try{
-const r=await fetch(f.action,{method:'POST',headers:{Accept:'application/json'},body:new FormData(f),signal:c.signal});
-const d=await r.json();
-if(!d.success)throw new Error(d.message);
-f.reset();st.textContent='ধন্যবাদ! আপনার বার্তা পাঠানো হয়েছে।';
-}catch(err){st.textContent='বার্তা পাঠানো নিশ্চিত করা যায়নি। আবার চেষ্টা করুন অথবা mmd.abdulkarim@gmail.com-এ ইমেইল করুন।';}
-finally{clearTimeout(t);s.disabled=false;}
+const f = document.getElementById('cf');
+const st = document.getElementById('st');
+const toast = document.getElementById('toast');
+let toastTimer;
+
+function showToast(msg, isSuccess = true) {
+  toast.textContent = msg;
+  toast.className = `fixed bottom-5 right-5 z-50 max-w-sm rounded-lg px-5 py-3 font-medium text-white shadow-lg transition-all duration-300 ${
+    isSuccess ? 'bg-emerald-600' : 'bg-red-600'
+  }`;
+  toast.classList.remove('hidden');
+
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.classList.add('hidden');
+  }, 5000);
+}
+
+f.onsubmit = async (e) => {
+  e.preventDefault();
+  const s = f.querySelector('[type=submit]');
+  const originalText = s.textContent;
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), 15000);
+
+  s.disabled = true;
+  s.textContent = 'পাঠানো হচ্ছে...';
+  st.textContent = 'বার্তা পাঠানো হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন...';
+  st.className = 'font-medium p-3 rounded-md bg-line/40 text-ink';
+
+  try {
+    const r = await fetch(f.action, {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+      body: new FormData(f),
+      signal: c.signal
+    });
+    const d = await r.json();
+
+    if (!r.ok || !d.success) {
+      throw new Error(d.message || 'সার্ভার এরর');
+    }
+
+    f.reset();
+    const okMsg = 'ধন্যবাদ! আপনার বার্তা সফলভাবে পাঠানো হয়েছে।';
+    st.textContent = okMsg;
+    st.className = 'font-medium p-3 rounded-md bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200 border border-emerald-500';
+    showToast(okMsg, true);
+  } catch (err) {
+    console.error('Form Error:', err);
+    const errMsg = 'বার্তা পাঠানো যায়নি! আবার চেষ্টা করুন অথবা mmd.abdulkarim@gmail.com-এ ইমেইল করুন।';
+    st.textContent = errMsg;
+    st.className = 'font-medium p-3 rounded-md bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200 border border-red-500';
+    showToast(errMsg, false);
+  } finally {
+    clearTimeout(t);
+    s.disabled = false;
+    s.textContent = originalText;
+  }
 };
-const b=document.getElementById('btn'),m=document.getElementById('menu');
-function set(o){m.classList.toggle('hidden',!o);m.classList.toggle('flex',o);b.setAttribute('aria-expanded',o)}
-b.onclick=()=>set(m.classList.contains('hidden'));
-m.querySelectorAll('a').forEach(a=>a.onclick=()=>set(false));
+
+const b = document.getElementById('btn');
+const m = document.getElementById('menu');
+function set(o) {
+  m.classList.toggle('hidden', !o);
+  m.classList.toggle('flex', o);
+  b.setAttribute('aria-expanded', o);
+}
+b.onclick = () => set(m.classList.contains('hidden'));
+m.querySelectorAll('a').forEach(a => a.onclick = () => set(false));
 </script>
 </body>
 </html>
